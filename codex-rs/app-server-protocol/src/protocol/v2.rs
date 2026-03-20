@@ -2478,6 +2478,14 @@ pub struct ThreadStartParams {
     /// and subsequent turns.
     #[ts(optional = nullable)]
     pub approvals_reviewer: Option<ApprovalsReviewer>,
+    /// Override the sandbox policy for this thread. When omitted, the
+    /// sandbox mode falls back to the resolved `config.toml` value
+    /// (`sandbox_mode` field). Clients that manage their own sandbox
+    /// preference (for example a desktop UI that stores the setting
+    /// outside of `config.toml`) **must** supply this field on every
+    /// `thread/start` call—including background or automated thread
+    /// creations—otherwise the thread will use whatever default
+    /// `config.toml` specifies (typically `workspace-write`).
     #[ts(optional = nullable)]
     pub sandbox: Option<SandboxMode>,
     #[ts(optional = nullable)]

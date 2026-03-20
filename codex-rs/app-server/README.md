@@ -226,6 +226,29 @@ Start a fresh thread when you need a new Codex conversation.
 
 Valid `personality` values are `"friendly"`, `"pragmatic"`, and `"none"`. When `"none"` is selected, the personality placeholder is replaced with an empty string.
 
+#### Sandbox defaults for clients with external preferences
+
+When `sandbox` is omitted from `thread/start`, `thread/resume`, or `thread/fork`, the app-server resolves the sandbox policy from the layered config (config.toml, CLI overrides, project trust, etc.). It does **not** read any external UI preference store.
+
+Clients that manage their own sandbox preference (for example a desktop application that stores the setting outside of `config.toml`) must supply the `sandbox` field explicitly on **every** thread creation—including background or automated thread starts. If only interactive threads supply the override while automated threads omit it, automated threads will silently fall back to the config.toml default (typically `workspace-write`), causing permission failures for operations that require full access.
+
+Two strategies to keep sandbox policy consistent:
+
+1. **Always pass `sandbox`** in `thread/start`, `thread/resume`, and `thread/fork` based on the client's stored preference. This is the simplest approach and guarantees every thread gets the intended policy regardless of config.toml.
+
+2. **Persist to config.toml** via the `config/batch/write` API (with `reloadUserConfig: true`) whenever the user changes the sandbox preference in the UI. This makes the preference visible to all thread-creation paths automatically, including those that don't supply an explicit `sandbox` override. Example:
+
+```json
+{
+  "method": "config/batch/write",
+  "id": 20,
+  "params": {
+    "edits": [{ "keyPath": "sandbox_mode", "value": "danger-full-access" }],
+    "reloadUserConfig": true
+  }
+}
+```
+
 To continue a stored session, call `thread/resume` with the `thread.id` you previously recorded. The response shape matches `thread/start`, and no additional notifications are emitted. You can also pass the same configuration overrides supported by `thread/start`, including `approvalsReviewer`.
 
 By default, resume uses the latest persisted `model` and `reasoningEffort` values associated with the thread. Supplying any of `model`, `modelProvider`, `config.model`, or `config.model_reasoning_effort` disables that persisted fallback and uses the explicit overrides plus normal config resolution instead.
